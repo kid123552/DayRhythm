@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="FitLife 3D" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>FitLife 3D - Giảm Cân & Phát Triển Bản Thân</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            emerald: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* Ẩn thanh cuộn cho giao diện mobile gọn gàng */
+    ::-webkit-scrollbar {
+      width: 0px;
+      height: 0px;
+    }
+
+    .safe-top {
+      padding-top: max(14px, env(safe-area-inset-top));
+    }
+
+    .safe-bottom {
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+
+    @keyframes pulse-ring {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+      }
+    }
+
+    .active-time-card {
+      animation: pulse-ring 2.5s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-slate-100 selection:bg-emerald-500 selection:text-white">
+
+  <!-- Khung ứng dụng chuẩn di động (tối đa 480px trên desktop, tràn viền trên mobile) -->
+  <div id="app" class="w-full max-w-[480px] min-h-screen bg-slate-50 flex flex-col relative shadow-xl border-x border-slate-200/80">
+
+    <!-- Header cố định trên cùng -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 pb-3 safe-top">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="header-date" class="text-xs font-semibold text-emerald-600 uppercase tracking-wide">Hôm nay</span>
+            <span id="live-clock" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">--:--</span>
+          </div>
+          <h1 class="text-lg font-extrabold text-slate-900 tracking-tight mt-0.5">
+            Mục tiêu 66.0 kg <span class="text-xs font-medium text-slate-400">(-10.5kg)</span>
+          </h1>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openBackupModal()" title="Sao lưu & Khôi phục" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+          </button>
+          <button onclick="confirmResetDay()" title="Reset ngày mới" class="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Nội dung chính cuộn dọc -->
+    <main id="main-content" class="flex-1 overflow-y-auto px-4 pt-4 pb-28 space-y-4">
+      <!-- Render động qua JavaScript -->
+    </main>
+
+    <!-- Thanh điều hướng 4 Tab cố định dưới đáy màn hình -->
+    <nav class="fixed bottom-0 w-full max-w-[480px] z-30 bg-white/95 backdrop-blur-lg border-t border-slate-200 px-2 pt-1.5 safe-bottom shadow-[0_-4px_20px_rgba(15,23,42,0.04)]">
+      <div class="grid grid-cols-4 gap-1">
+        <button onclick="switchTab('today')" id="nav-today" class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition active:scale-95 text-emerald-600 bg-emerald-50">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="text-[11px] font-bold">Hôm Nay</span>
+        </button>
+
+        <button onclick="switchTab('nutrition')" id="nav-nutrition" class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition active:scale-95 text-slate-400 hover:text-slate-700">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
+          </svg>
+          <span class="text-[11px] font-bold">Dinh Dưỡng</span>
+        </button>
+
+        <button onclick="switchTab('workout')" id="nav-workout" class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition active:scale-95 text-slate-400 hover:text-slate-700">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span class="text-[11px] font-bold">Tập 30p</span>
+        </button>
+
+        <button onclick="switchTab('projects')" id="nav-projects" class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition active:scale-95 text-slate-400 hover:text-slate-700">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+          <span class="text-[11px] font-bold">3D & Mục Tiêu</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Thông báo Toast (Thay thế hoàn toàn alert()) -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2 w-[90%] max-w-[420px]">
+      <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-lg flex items-center gap-3 border border-slate-700">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+        <p id="toast-msg" class="text-sm font-medium"></p>
+      </div>
+    </div>
+
+    <!-- Hộp thoại Modal tùy chỉnh (Thay thế confirm() và prompt()) -->
+    <div id="modal-overlay" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4">
+      <div id="modal-box" class="bg-white border border-slate-200 rounded-3xl w-full max-w-[400px] p-5 shadow-2xl space-y-4">
+        <!-- Nội dung Modal render qua JS -->
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CẤU HÌNH DỮ LIỆU GỐC & LỘ TRÌNH CÁ NHÂN HÓA
+    // =========================================================================
+    const STORAGE_KEY = 'fitlife_3d_light_v2';
+
+    const DEFAULT_STATE = {
+      currentTab: 'today',
+      lastActiveDate: new Date().toISOString().split('T')[0],
+      weight: {
+        start: 76.50,
+        current: 76.50,
+        goal: 66.00,
+        history: [
+          { date: new Date().toISOString().split('T')[0], value: 76.50 }
+        ]
+      },
+      targets: {
+        kcal: 1900,
+        protein: 135,
+        steps: 9000
+      },
+      today: {
+        completedScheduleIds: [],
+        walks: {
+          morning: false, // Sáng: 1,000 bước
+          noon: false,    // Trưa: 30p sau ăn (~3,200 bước)
+          evening: false  // Tối: 30-60p đi cùng vợ (~4,800 bước)
+        },
+        foodLog: [],
+        workoutType: 'A', // 'A', 'B', 'SAT'
+        completedSets: {}
+      },
+      exerciseWeights: {
+        'A_0': '12',
+        'A_1': '15',
+        'A_2': '10',
+        'B_0': '10',
+        'B_1': '12',
+        'B_2': '10'
+      },
+      projects: {
+        printing3d: [
+          { id: 1, text: 'Phác thảo kích thước & ý tưởng mẫu in 3D (khung 08h30 sáng)', done: false },
+          { id: 2, text: 'Dựng hình trên Fusion 360 / Shapr3D (khung 21h30 tối)', done: false },
+          { id: 3, text: 'Cắt file Slice & bấm lệnh máy in chạy qua đêm', done: false }
+        ],
+        skills: [
+          { id: 101, text: 'Học 15 từ vựng / cấu trúc ngoại ngữ lúc 08h30 tại công ty', done: false },
+          { id: 102, text: 'Đọc 10 trang sách / tài liệu phát triển kỹ năng mới', done: false }
+        ]
+      }
+    };
+
+    // Lịch trình Time-blocking chuẩn từng phút theo giờ sinh hoạt thực tế của bạn
+    const DAILY_SCHEDULE = [
+      { id: 't1', start: '07:45', end: '08:30', title: 'Đi làm & đi bộ sáng (~1,000 bước)', tag: 'Di chuyển' },
+      { id: 't2', start: '08:30', end: '09:00', title: '30p Vàng tại công ty (Học kỹ năng / Phác thảo ý tưởng 3D)', tag: 'Phát triển' },
+      { id: 't3', start: '09:00', end: '11:45', title: 'Làm việc buổi sáng', tag: 'Công việc' },
+      { id: 't4', start: '11:45', end: '12:10', title: 'Ăn trưa cơm gà vợ nấu (~580 kcal)', tag: 'Dinh dưỡng' },
+      { id: 't5', start: '12:10', end: '12:40', title: 'Đi bộ trưa 30 phút (~3,200 bước)', tag: 'Vận động' },
+      { id: 't6', start: '12:40', end: '13:15', title: 'Ngủ trưa hồi pin (25-30p, không lướt ĐT)', tag: 'Phục hồi' },
+      { id: 't7', start: '13:15', end: '18:00', title: 'Làm việc chiều + Bữa phụ 16:30 (~120 kcal)', tag: 'Công việc' },
+      { id: 't8', start: '18:05', end: '19:00', title: 'Tan làm & di chuyển về nhà', tag: 'Cá nhân' },
+      { id: 't9', start: '19:00', end: '20:00', title: 'Ăn cơm tối cùng gia đình (~750 kcal) & dọn dẹp', tag: 'Gia đình' },
+      { id: 't10', start: '20:00', end: '20:30', title: 'Tập kháng lực 30p tại nhà (lúc vợ tắm)', tag: 'Tập luyện' },
+      { id: 't11', start: '20:30', end: '21:15', title: 'Đi bộ tối cùng vợ (30-60p)', tag: 'Gia đình' },
+      { id: 't12', start: '21:30', end: '22:45', title: 'Deep Work (In 3D Fusion/Shapr3D hoặc học kỹ năng)', tag: 'Dự án 3D' },
+      { id: 't13', start: '23:30', end: '23:59', title: 'Lên giường đi ngủ (Đảm bảo ngủ đủ 7.5 tiếng)', tag: 'Giấc ngủ' }
+    ];
+
+    // Danh sách món ăn nhanh 1 chạm (Không Whey, đúng thói quen thực tế)
+    const FOOD_CATEGORIES = [
+      {
+        title: 'Bữa sáng ngoài hàng',
+        badge: '340–420 kcal',
+        items: [
+          { name: 'Xôi 7k + trứng/thịt', kcal: 380, protein: 16 },
+          { name: 'Bánh bao nhân thịt trứng', kcal: 340, protein: 14 },
+          { name: 'Bánh mì trứng/gà ít sốt', kcal: 400, protein: 18 },
+          { name: 'Bún/Phở gà bỏ da ít nước béo', kcal: 420, protein: 24 }
+        ]
+      },
+      {
+        title: 'Bữa trưa vợ nấu',
+        badge: '~580 kcal',
+        items: [
+          { name: 'Hộp cơm gà chuẩn (190g ức/đùi gà + 1 lưng bát cơm + rau)', kcal: 580, protein: 48 }
+        ]
+      },
+      {
+        title: 'Bữa phụ chiều công ty',
+        badge: '100–110 kcal',
+        items: [
+          { name: '1-2 bánh quy / kẹo vặt', kcal: 110, protein: 1 },
+          { name: 'Sữa chua không đường / ổi / củ đậu', kcal: 100, protein: 4 }
+        ]
+      },
+      {
+        title: 'Bữa tối gia đình',
+        badge: '90–650 kcal',
+        items: [
+          { name: 'Cơm tối gia đình (1.5 lòng bàn tay thịt/cá + rau + 1 lưng bát cơm)', kcal: 650, protein: 45 },
+          { name: 'Đĩa hoa quả tráng miệng tối', kcal: 90, protein: 1 }
+        ]
+      }
+    ];
+
+    // Chương trình tập 30 phút tại nhà (Không dùng Barbell Bench)
+    const WORKOUT_ROUTINES = {
+      'A': {
+        title: 'Buổi A: Thân trên (30p)',
+        subtitle: 'Ghế dốc • Tạ đơn • Dàn Pulley (Không Barbell Bench)',
+        note: 'Tập xen kẽ Bài 1 & Bài 2 để tiết kiệm thời gian, hoàn thành gọn trong 30 phút lúc vợ tắm.',
+        exercises: [
+          {
+            name: 'Incline Dumbbell Press',
+            detail: 'Ghế dốc 30-45° • 3 hiệp x 10-12 reps',
+            sets: 3,
+            defaultRest: 60
+          },
+          {
+            name: 'Cable Lat Pulldown',
+            detail: 'Dàn pulley • 3 hiệp x 10-12 reps',
+            sets: 3,
+            defaultRest: 60
+          },
+          {
+            name: 'Seated Dumbbell Overhead Press + Lateral Raise Superset',
+            detail: 'Ghế dốc 80° + Tạ đơn • 3 hiệp x 10-12 reps',
+            sets: 3,
+            defaultRest: 60
+          }
+        ]
+      },
+      'B': {
+        title: 'Buổi B: Thân dưới & Bổ trợ (30p)',
+        subtitle: 'Tăng sức bật cầu lông & Đốt mỡ bền vững',
+        note: 'Hạ tạ chậm có kiểm soát 2 giây để tối ưu áp lực lên cơ đùi mông với mức tạ tại nhà.',
+        exercises: [
+          {
+            name: 'Bulgarian Split Squat trên ghế dốc',
+            detail: 'Ghế dốc + Tạ đơn • 3 hiệp x 8-10 reps/chân',
+            sets: 3,
+            defaultRest: 60
+          },
+          {
+            name: 'Dumbbell Romanian Deadlift',
+            detail: 'Tạ đơn • 3 hiệp x 12 reps',
+            sets: 3,
+            defaultRest: 60
+          },
+          {
+            name: 'Cable Face Pull dây thừng',
+            detail: 'Dàn pulley ngang mặt • 3 hiệp x 15 reps',
+            sets: 3,
+            defaultRest: 45
+          }
+        ]
+      },
+      'SAT': {
+        title: 'Thứ 7: Cầu lông',
+        subtitle: 'Duy trì thể lực & Đốt calo tự nhiên cuối tuần',
+        note: 'Bổ sung đủ nước điện giải và ăn thêm 1/2 bát cơm vào bữa sáng để giữ sức bền trên sân.',
+        checklist: [
+          { id: 'sat_1', text: 'Khởi động kỹ cổ tay, vai, khớp gối và cổ chân (10 phút)' },
+          { id: 'sat_2', text: 'Đánh cầu lông đôi (1.5 – 2 tiếng)' },
+          { id: 'sat_3', text: 'Bù nước & điện giải đầy đủ trong và sau buổi đánh' },
+          { id: 'sat_4', text: 'Giãn cơ bắp chân, đùi và vai sau khi kết thúc (10 phút)' }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. QUẢN LÝ TRẠNG THÁI & LƯU TRỮ LOCALSTORAGE
+    // =========================================================================
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+
+        const merged = {
+          ...DEFAULT_STATE,
+          ...parsed,
+          weight: { ...DEFAULT_STATE.weight, ...(parsed.weight || {}) },
+          targets: { ...DEFAULT_STATE.targets, ...(parsed.targets || {}) },
+          today: {
+            ...DEFAULT_STATE.today,
+            ...(parsed.today || {}),
+            walks: { ...DEFAULT_STATE.today.walks, ...(parsed.today?.walks || {}) }
+          },
+          exerciseWeights: { ...DEFAULT_STATE.exerciseWeights, ...(parsed.exerciseWeights || {}) },
+          projects: { ...DEFAULT_STATE.projects, ...(parsed.projects || {}) }
+        };
+
+        // Tự động làm mới dữ liệu ăn uống / đi bộ / tập luyện khi sang ngày mới
+        const todayStr = new Date().toISOString().split('T')[0];
+        if (merged.lastActiveDate !== todayStr) {
+          merged.lastActiveDate = todayStr;
+          merged.today.completedScheduleIds = [];
+          merged.today.walks = { morning: false, noon: false, evening: false };
+          merged.today.foodLog = [];
+          merged.today.completedSets = {};
+        }
+
+        return merged;
+      } catch (err) {
+        console.error('Lỗi đọc localStorage:', err);
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Lỗi lưu localStorage:', err);
+      }
+    }
+
+    // =========================================================================
+    // 3. TIỆN ÍCH TÍNH TOÁN, THÔNG BÁO TOAST & MODAL
+    // =========================================================================
+    function getNutritionTotals() {
+      return state.today.foodLog.reduce((sum, item) => {
+        sum.kcal += Number(item.kcal) || 0;
+        sum.protein += Number(item.protein) || 0;
+        return sum;
+      }, { kcal: 0, protein: 0 });
+    }
+
+    function getStepsTotal() {
+      let total = 0;
+      if (state.today.walks.morning) total += 1000;
+      if (state.today.walks.noon) total += 3200;
+      if (state.today.walks.evening) total += 4800;
+      return total;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      if (!toast || !msgEl) return;
+
+      msgEl.textContent = message;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(window._toastTimeout);
+      window._toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 2400);
+    }
+
+    function openModal(html) {
+      const overlay = document.getElementById('modal-overlay');
+      const box = document.getElementById('modal-box');
+      if (!overlay || !box) return;
+      box.innerHTML = html;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modal-overlay');
+      if (!overlay) return;
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 4. ĐỒNG HỒ THỜI GIAN THỰC & NHẬN DIỆN KHUNG GIỜ HIỆN TẠI
+    // =========================================================================
+    function updateHeaderClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const clockEl = document.getElementById('live-clock');
+      if (clockEl) clockEl.textContent = `${hh}:${mm}`;
+
+      const weekdays = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+      const dateStr = `${weekdays[now.getDay()]}, ${now.getDate()}/${now.getMonth() + 1}`;
+      const dateEl = document.getElementById('header-date');
+      if (dateEl) dateEl.textContent = dateStr;
+    }
+
+    function toMinutes(timeStr) {
+      const [h, m] = timeStr.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function findActiveScheduleSlot() {
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+
+      for (const slot of DAILY_SCHEDULE) {
+        const s = toMinutes(slot.start);
+        const e = toMinutes(slot.end);
+        if (nowMin >= s && nowMin < e) {
+          return { ...slot, status: 'current' };
+        }
+      }
+
+      for (const slot of DAILY_SCHEDULE) {
+        const s = toMinutes(slot.start);
+        if (nowMin < s) {
+          return { ...slot, status: 'upcoming' };
+        }
+      }
+
+      return { ...DAILY_SCHEDULE[DAILY_SCHEDULE.length - 1], status: 'current' };
+    }
+
+    // =========================================================================
+    // 5. ĐỒNG HỒ ĐẾM NGƯỢC NGHỈ GIỮA HIỆP (REST TIMER + ÂM THANH & RUNG)
+    // =========================================================================
+    let timerTotal = 60;
+    let timerLeft = 60;
+    let timerRunning = false;
+    let timerHandle = null;
+
+    function triggerAlertFeedback() {
+      // Rung điện thoại (nếu hỗ trợ)
+      if (navigator.vibrate) {
+        navigator.vibrate([250, 100, 250]);
+      }
+      // Phát tiếng bíp nhẹ bằng Web Audio API
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.3, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+      } catch (e) {
+        // Bỏ qua nếu trình duyệt chặn audio tự động
+      }
+    }
+
+    function startRestTimer(seconds) {
+      clearInterval(timerHandle);
+      if (typeof seconds === 'number') {
+        timerTotal = seconds;
+        timerLeft = seconds;
+      }
+      timerRunning = true;
+      render();
+
+      timerHandle = setInterval(() => {
+        timerLeft--;
+        if (timerLeft <= 0) {
+          clearInterval(timerHandle);
+          timerRunning = false;
+          timerLeft = 0;
+          triggerAlertFeedback();
+          showToast('Hết giờ nghỉ! Vào hiệp tiếp theo thôi!');
+          render();
+          return;
+        }
+
+        const displayEl = document.getElementById('rest-timer-text');
+        const progressEl = document.getElementById('rest-timer-bar');
+        if (displayEl) displayEl.textContent = formatSeconds(timerLeft);
+        if (progressEl && timerTotal > 0) {
+          progressEl.style.width = `${(timerLeft / timerTotal) * 100}%`;
+        }
+      }, 1000);
+    }
+
+    function toggleRestTimer() {
+      if (timerRunning) {
+        clearInterval(timerHandle);
+        timerRunning = false;
+        render();
+      } else {
+        if (timerLeft <= 0) timerLeft = timerTotal;
+        startRestTimer();
+      }
+    }
+
+    function formatSeconds(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // =========================================================================
+    // 6. CHUYỂN TAB & RENDER GIAO DIỆN 4 MÀN HÌNH
+    // =========================================================================
+    function switchTab(tab) {
+      state.currentTab = tab;
+      saveState();
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-emerald-600', 'bg-emerald-50');
+        btn.classList.add('text-slate-400');
+      });
+
+      const activeBtn = document.getElementById(`nav-${tab}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-400');
+        activeBtn.classList.add('text-emerald-600', 'bg-emerald-50');
+      }
+
+      render();
+      const mainEl = document.getElementById('main-content');
+      if (mainEl) mainEl.scrollTop = 0;
+    }
+
+    function render() {
+      const container = document.getElementById('main-content');
+      if (!container) return;
+
+      switch (state.currentTab) {
+        case 'today':
+          container.innerHTML = renderTodayTab();
+          break;
+        case 'nutrition':
+          container.innerHTML = renderNutritionTab();
+          break;
+        case 'workout':
+          container.innerHTML = renderWorkoutTab();
+          break;
+        case 'projects':
+          container.innerHTML = renderProjectsTab();
+          break;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 1: HÔM NAY (CÂN NẶNG, ĐI BỘ & LỊCH TRÌNH TIME-BLOCKING)
+    // -------------------------------------------------------------------------
+    function renderTodayTab() {
+      const totalLossGoal = state.weight.start - state.weight.goal; // 10.50 kg
+      const lostSoFar = Math.max(0, state.weight.start - state.weight.current);
+      const remainingKg = Math.max(0, state.weight.current - state.weight.goal);
+      const weightPct = Math.min(100, Math.max(0, Math.round((lostSoFar / totalLossGoal) * 100)));
+
+      const activeSlot = findActiveScheduleSlot();
+      const stepsTotal = getStepsTotal();
+      const nutrition = getNutritionTotals();
+
+      return `
+        <!-- Thẻ tiến độ cân nặng -->
+        <div class="bg-white border border-slate-200/90 rounded-3xl p-4 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Cân nặng hiện tại</span>
+              <div class="flex items-baseline gap-2 mt-0.5">
+                <span class="text-3xl font-extrabold text-slate-900">${state.weight.current.toFixed(2)}</span>
+                <span class="text-sm font-bold text-slate-500">kg</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Còn ${remainingKg.toFixed(2)} kg
+                </span>
+              </div>
+            </div>
+            <button onclick="openWeightModal()" class="px-3.5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs active:scale-95 transition">
+              Cập nhật cân
+            </button>
+          </div>
+
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-2 p-0.5 border border-slate-200/60">
+            <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: ${weightPct}%"></div>
+          </div>
+
+          <div class="flex justify-between text-xs font-medium text-slate-500">
+            <span>Bắt đầu: <strong class="text-slate-700">76.50kg</strong></span>
+            <span class="text-emerald-600 font-bold">Đã giảm ${lostSoFar.toFixed(2)}kg (${weightPct}%)</span>
+            <span>Đích: <strong class="text-slate-700">66.0kg</strong></span>
+          </div>
+        </div>
+
+        <!-- Khung giờ hiện tại nổi bật -->
+        <div class="bg-emerald-600 text-white rounded-3xl p-4 shadow-md active-time-card">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+              <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+              ${activeSlot.status === 'upcoming' ? 'Sắp diễn ra' : 'Đang diễn ra'} • ${activeSlot.start} - ${activeSlot.end}
+            </span>
+            <span class="text-xs font-semibold text-emerald-100">${activeSlot.tag}</span>
+          </div>
+          <p class="text-base font-extrabold leading-snug">${activeSlot.title}</p>
+        </div>
+
+        <!-- Theo dõi 3 cữ đi bộ trong ngày -->
+        <div class="bg-white border border-slate-200/90 rounded-3xl p-4 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">3 Cữ đi bộ trong ngày</h2>
+              <p class="text-xs text-slate-500">Chạm để tích nhanh mục tiêu vận động nhẹ</p>
+            </div>
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-xl bg-amber-50 text-amber-700 border border-amber-200">
+              ~${stepsTotal.toLocaleString()} bước
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <button onclick="toggleWalk('morning')" class="p-3 rounded-2xl border-2 text-center transition active:scale-95 ${state.today.walks.morning ? 'bg-emerald-50 border-emerald-500 text-emerald-800' : 'bg-slate-50 border-slate-200/80 text-slate-600'}">
+              <div class="text-xs font-extrabold">Sáng</div>
+              <div class="text-[11px] font-medium mt-0.5 opacity-85">1,000 bước</div>
+              <div class="mt-1.5 text-xs font-bold">${state.today.walks.morning ? '✓ Đã đi' : 'Chưa đi'}</div>
+            </button>
+
+            <button onclick="toggleWalk('noon')" class="p-3 rounded-2xl border-2 text-center transition active:scale-95 ${state.today.walks.noon ? 'bg-emerald-50 border-emerald-500 text-emerald-800' : 'bg-slate-50 border-slate-200/80 text-slate-600'}">
+              <div class="text-xs font-extrabold">Trưa</div>
+              <div class="text-[11px] font-medium mt-0.5 opacity-85">30p sau ăn</div>
+              <div class="mt-1.5 text-xs font-bold">${state.today.walks.noon ? '✓ Đã đi' : 'Chưa đi'}</div>
+            </button>
+
+            <button onclick="toggleWalk('evening')" class="p-3 rounded-2xl border-2 text-center transition active:scale-95 ${state.today.walks.evening ? 'bg-emerald-50 border-emerald-500 text-emerald-800' : 'bg-slate-50 border-slate-200/80 text-slate-600'}">
+              <div class="text-xs font-extrabold">Tối</div>
+              <div class="text-[11px] font-medium mt-0.5 opacity-85">30-60p với vợ</div>
+              <div class="mt-1.5 text-xs font-bold">${state.today.walks.evening ? '✓ Đã đi' : 'Chưa đi'}</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tóm tắt nhanh Calo & Đạm -->
+        <div onclick="switchTab('nutrition')" class="cursor-pointer bg-white border border-slate-200/90 rounded-3xl p-4 shadow-xs flex items-center justify-between active:scale-[0.99] transition">
+          <div>
+            <span class="text-xs font-semibold text-slate-400">Dinh dưỡng hôm nay (Không Whey)</span>
+            <div class="flex items-baseline gap-3 mt-0.5">
+              <span class="text-base font-extrabold text-slate-900">${nutrition.kcal} <span class="text-xs font-normal text-slate-500">/ 1,900 kcal</span></span>
+              <span class="text-sm font-bold text-emerald-600">${nutrition.protein}g <span class="text-xs font-normal text-slate-500">/ 135g đạm</span></span>
+            </div>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Ghi món →</span>
+        </div>
+
+        <!-- Lịch trình Time-blocking chi tiết -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-extrabold text-slate-900">Lịch trình Time-Blocking hôm nay</h2>
+            <span class="text-xs font-medium text-slate-500">Chạm để đánh dấu xong</span>
+          </div>
+
+          <div class="space-y-2">
+            ${DAILY_SCHEDULE.map(slot => {
+              const isDone = state.today.completedScheduleIds.includes(slot.id);
+              const isCurrent = activeSlot && activeSlot.id === slot.id && activeSlot.status === 'current';
+              return `
+                <div onclick="toggleSchedule('${slot.id}')" class="cursor-pointer flex items-center gap-3 p-3.5 rounded-2xl border transition active:scale-[0.99] ${isCurrent ? 'bg-emerald-50/90 border-emerald-500 shadow-xs' : isDone ? 'bg-slate-100/80 border-slate-200/70 opacity-65' : 'bg-white border-slate-200/90'}">
+                  <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${isDone ? 'bg-emerald-600 border-emerald-600 text-white' : isCurrent ? 'border-emerald-600 bg-white' : 'border-slate-300 bg-white'}">
+                    ${isDone ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : ''}
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-bold ${isCurrent ? 'text-emerald-700' : 'text-slate-500'}">${slot.start}${slot.end !== '23:59' ? ` - ${slot.end}` : ''}</span>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${isCurrent ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}">${slot.tag}</span>
+                    </div>
+                    <p class="text-sm font-semibold mt-0.5 leading-snug ${isDone ? 'line-through text-slate-400' : 'text-slate-800'}">${slot.title}</p>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 2: DINH DƯỠNG (1,900 KCAL & 135G ĐẠM - KHÔNG WHEY)
+    // -------------------------------------------------------------------------
+    function renderNutritionTab() {
+      const totals = getNutritionTotals();
+      const remainingKcal = state.targets.kcal - totals.kcal;
+      const kcalPct = Math.min(100, Math.round((totals.kcal / state.targets.kcal) * 100));
+      const protPct = Math.min(100, Math.round((totals.protein / state.targets.protein) * 100));
+
+      return `
+        <!-- Thẻ tổng hợp Calo & Đạm -->
+        <div class="bg-white border border-slate-200/90 rounded-3xl p-4 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Ngân sách hôm nay (Không Whey)</span>
+              <div class="flex items-baseline gap-2 mt-0.5">
+                <span class="text-3xl font-extrabold text-slate-900">${totals.kcal}</span>
+                <span class="text-sm font-semibold text-slate-400">/ 1,900 kcal</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="inline-block text-xs font-bold px-3 py-1.5 rounded-2xl ${remainingKcal >= 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                ${remainingKcal >= 0 ? `Còn ${remainingKcal} kcal` : `Vượt ${Math.abs(remainingKcal)} kcal`}
+              </span>
+            </div>
+          </div>
+
+          <!-- Thanh tiến trình Calo -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs font-bold">
+              <span class="text-slate-700">Tổng Năng Lượng</span>
+              <span class="${totals.kcal > state.targets.kcal ? 'text-rose-600' : 'text-slate-600'}">${kcalPct}%</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
+              <div class="h-full ${totals.kcal > state.targets.kcal ? 'bg-rose-500' : 'bg-sky-500'} rounded-full transition-all duration-300" style="width: ${kcalPct}%"></div>
+            </div>
+          </div>
+
+          <!-- Thanh tiến trình Đạm -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs font-bold">
+              <span class="text-slate-700">Đạm tự nhiên (Gà, thịt, cá, trứng...)</span>
+              <span class="text-emerald-600">${totals.protein}g / 135g (${protPct}%)</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
+              <div class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: ${protPct}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nút Thêm nhanh 1 chạm theo 4 bữa -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-extrabold text-slate-900">Thêm nhanh 1 chạm theo thói quen</h2>
+          </div>
+
+          ${FOOD_CATEGORIES.map(cat => `
+            <div class="bg-white border border-slate-200/90 rounded-3xl p-4 shadow-xs space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-extrabold text-emerald-700 uppercase tracking-wider">${cat.title}</h3>
+                <span class="text-[11px] font-semibold text-slate-400">${cat.badge}</span>
+              </div>
+              <div class="space-y-2">
+                ${cat.items.map(item => `
+                  <button onclick="addFood('${item.name.replace(/'/g, "\\'")}', ${item.kcal}, ${item.protein})" class="w-full flex items-center justify-between p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50/70 border border-slate-200/80 hover:border-emerald-300 text-left active:scale-[0.99] transition">
+                    <div class="pr-3">
+                      <p class="text-sm font-semibold text-slate-800 leading-snug">${item.name}</p>
+                      <p class="text-xs font-medium text-slate-500 mt-0.5">${item.kcal} kcal • <span class="text-emerald-600 font-bold">${item.protein}g đạm</span></p>
+                    </div>
+                    <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">+</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Nhập món tùy chỉnh -->
+        <div class="bg-white border border-slate-200/90 rounded-3xl p-4 shadow-xs space-y-3">
+          <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Thêm món tùy chỉnh khác</h3>
+          <input id="custom-food-name" type="text" placeholder="Tên món (VD: Bún chả, Cà phê sữa ít đường...)" class="w-full px-3.5 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white" />
+          <div class="grid grid-cols-3 gap-2">
+            <input id="custom-food-kcal" type="number" placeholder="Calo (kcal)" class="px-3 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white" />
+            <input id="custom-food-prot" type="number" placeholder="Đạm (g)" class="px-3 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white" />
+            <button onclick="addCustomFoodItem()" class="rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-xs active:scale-95 transition">Thêm</button>
+          </div>
+        </div>
+
+        <!-- Danh sách món đã ăn trong ngày -->
+        <div class="bg-white border border-slate-200/90 rounded-3xl p-4 shadow-xs space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Đã ăn hôm nay (${state.today.foodLog.length} món)</h3>
+            ${state.today.foodLog.length > 0 ? `<button onclick="clearAllFoods()" class="text-xs font-bold text-rose-600 hover:underline">Xóa tất cả</button>` : ''}
+          </div>
+
+          ${state.today.foodLog.length === 0 ? `
+            <p class="text-xs text-slate-400 py-4 text-center">Chưa có món nào được ghi nhận. Hãy chạm nút + ở trên để thêm nhanh.</p>
+          ` : `
+            <div class="divide-y divide-slate-100">
+              ${state.today.foodLog.map((entry, idx) => `
+                <div class="py-3 flex items-center justify-between gap-2">
+                  <div>
+                    <p class="text-sm font-semibold text-slate-800">${entry.name}</p>
+                    <p class="text-xs text-slate-500 mt-0.5">${entry.time} • <strong class="text-slate-700">${entry.kcal} kcal</strong> • <span class="text-emerald-600 font-semibold">${entry.protein}g đạm</span></p>
+                  </div>
+                  <button onclick="removeFood(${idx})" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 active:scale-90 transition" title="Xóa món">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 3: TẬP 30P (BÀI TẬP TẠI NHÀ KHÔNG BARBELL BENCH + REST TIMER)
+    // -------------------------------------------------------------------------
+    function renderWorkoutTab() {
+      const currentType = state.today.workoutType || 'A';
+      const routine = WORKOUT_ROUTINES[currentType];
+      const barPct = timerTotal > 0 ? (timerLeft / timerTotal) * 100 : 0;
+
+      return `
+        <!-- Bộ đếm ngược thời gian nghỉ ghim gọn đầu trang -->
+        <div class="sticky top-0 z-20 bg-white border border-slate-200 rounded-3xl p-4 shadow-md space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600">Đồng hồ nghỉ giữa hiệp</span>
+              <div id="rest-timer-text" class="text-3xl font-extrabold text-slate-900 font-mono tracking-tight mt-0.5">${formatSeconds(timerLeft)}</div>
+            </div>
+            <button onclick="toggleRestTimer()" class="px-4 py-2.5 rounded-2xl font-bold text-xs shadow-xs active:scale-95 transition ${timerRunning ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white'}">
+              ${timerRunning ? 'Tạm dừng' : 'Bắt đầu'}
+            </button>
+          </div>
+
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div id="rest-timer-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: ${barPct}%"></div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="startRestTimer(45)" class="py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-xs font-extrabold text-slate-700 active:scale-95 transition">45s</button>
+            <button onclick="startRestTimer(60)" class="py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-xs font-extrabold text-slate-700 active:scale-95 transition">60s</button>
+            <button onclick="startRestTimer(90)" class="py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-xs font-extrabold text-slate-700 active:scale-95 transition">90s</button>
+          </div>
+        </div>
+
+        <!-- Bộ chọn buổi tập -->
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="setWorkoutType('A')" class="py-3 px-2 rounded-2xl border-2 text-center transition active:scale-95 ${currentType === 'A' ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs' : 'bg-white border-slate-200 text-slate-700'}">
+            <div class="text-xs font-extrabold">Buổi A</div>
+            <div class="text-[11px] opacity-85 mt-0.5">Thân trên</div>
+          </button>
+          <button onclick="setWorkoutType('B')" class="py-3 px-2 rounded-2xl border-2 text-center transition active:scale-95 ${currentType === 'B' ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs' : 'bg-white border-slate-200 text-slate-700'}">
+            <div class="text-xs font-extrabold">Buổi B</div>
+            <div class="text-[11px] opacity-85 mt-0.5">Thân dưới</div>
+          </button>
+          <button onclick="setWorkoutType('SAT')" class="py-3 px-2 rounded-2xl border-2 text-center transition active:scale-95 ${currentType === 'SAT' ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs' : 'bg-white border-slate-200 text-slate-700'}">
+            <div class="text-xs font-extrabold">Thứ 7</div>
+            <div class="text-[11px] opacity-85 mt-0.5">Cầu lông</div>
+          </button>
+        </div>
+
+        <!-- Thông tin buổi tập -->
+        <div class="bg-white border border-slate-200/90 rounded-3xl p-4 shadow-xs space-y-2">
+          <h2 class="text-base font-extrabold text-slate-900">${routine.title}</h2>
+          <p class="text-xs font-semibold text-emerald-600">${routine.subtitle}</p>
+          <div class="p-3 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-xs text-slate-700 leading-relaxed">
+            💡 <strong>Lưu ý:</strong> ${routine.note}
+          </div>
+        </div>
+
+        <!-- Danh sách bài tập hoặc Checklist Cầu lông -->
+        ${currentType === 'SAT' ? `
+          <div class="bg-white border border-slate-200/90 rounded-3xl p-4 shadow-xs space-y-2.5">
+            <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Checklist buổi đánh cầu lông</h3>
+            ${routine.checklist.map(item => {
+              const checked = !!state.today.completedSets[item.id];
+              return `
+                <div onclick="toggleSatChecklist('${item.id}')" class="cursor-pointer flex items-center gap-3 p-3.5 rounded-2xl border transition active:scale-[0.99] ${checked ? 'bg-emerald-50 border-emerald-400' : 'bg-slate-50 border-slate-200'}">
+                  <div class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${checked ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'}">
+                    ${checked ? '✓' : ''}
+                  </div>
+                  <span class="text-sm font-semibold ${checked ? 'line-through text-slate-400' : 'text-slate-800'}">${item.text}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : `
+          <div class="space-y-3">
+            ${routine.exercises.map((ex, idx) => {
+              const wKey = `${currentType}_${idx}`;
+              const weightVal = state.exerciseWeights[wKey] || '10';
+
+              let setButtonsHtml = '';
+              for (let s = 1; s <= ex.sets; s++) {
+                const setKey = `${currentType}_${idx}_${s}`;
+                const done = !!state.today.completedSets[setKey];
+                setButtonsHtml += `
+                  <button onclick="toggleSetComplete('${setKey}')" class="flex-1 py-3 px-2 rounded-2xl border-2 flex items-center justify-center gap-1.5 text-xs font-extrabold transition active:scale-95 ${done ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs' : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-300'}">
+                    <span class="w-4 h-4 rounded-full border flex items-center justify-center text-[10px] ${done ? 'bg-white text-emerald-600 border-white' : 'border-slate-400'}">
+                      ${done ? '✓' : s}
+                    </span>
+                    <span>Hiệp ${s}</span>
+                  </button>
+                `;
+              }
+
+              return `
+                <div class="bg-white border border-slate-200/90 rounded-3xl p-4 shadow-xs space-y-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${idx + 1}. ${ex.name}</h3>
+                      <p class="text-xs font-medium text-slate-500 mt-1">${ex.detail}</p>
+                    </div>
+                    <div class="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 shrink-0">
+                      <input type="number" value="${weightVal}" onchange="saveExerciseWeight('${wKey}', this.value)" class="w-9 bg-transparent text-right text-xs font-extrabold text-emerald-700 focus:outline-none" />
+                      <span class="text-[11px] font-semibold text-slate-500">kg</span>
+                    </div>
+                  </div>
+                  <div class="flex gap-2">
+                    ${setButtonsHtml}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 4: 3D & MỤC TIÊU (PHÁT TRIỂN BẢN THÂN)
+    // -------------------------------------------------------------------------
+    function renderProjectsTab() {
+      return `
+        <!-- Khối 1: Dự án In 3D -->
+        <div class="bg-white border border-slate-200/90 rounded-3xl p-4 shadow-xs space-y-3">
+          <div>
+            <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+              Khung 21:30 - 22:45 & 08:30 Sáng
+            </span>
+            <h2 class="text-base font-extrabold text-slate-900 mt-1">Dự án In 3D (Fusion 360 / Shapr3D)</h2>
+            <p class="text-xs text-slate-500">Quản lý bản vẽ CAD, cắt file slice và lịch chạy máy in qua đêm</p>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="input-3d-task" type="text" placeholder="Thêm đầu việc in 3D mới..." class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white" />
+            <button onclick="addTask('printing3d', 'input-3d-task')" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs active:scale-95 transition">Thêm</button>
+          </div>
+
+          <div class="space-y-2">
+            ${state.projects.printing3d.length === 0 ? `
+              <p class="text-xs text-slate-400 text-center py-3">Chưa có đầu việc nào. Hãy thêm mục tiêu in 3D của bạn!</p>
+            ` : state.projects.printing3d.map(task => `
+              <div class="flex items-center justify-between gap-2 p-3 rounded-2xl border ${task.done ? 'bg-slate-50 border-slate-200/70' : 'bg-white border-slate-200'}">
+                <button onclick="toggleTask('printing3d', ${task.id})" class="flex items-center gap-3 text-left flex-1">
+                  <span class="w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition ${task.done ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300'}">
+                    ${task.done ? '✓' : ''}
+                  </span>
+                  <span class="text-sm font-medium ${task.done ? 'line-through text-slate-400' : 'text-slate-800'}">${task.text}</span>
+                </button>
+                <button onclick="removeTask('printing3d', ${task.id})" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition">✕</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Khối 2: Học kỹ năng & Ngoại ngữ -->
+        <div class="bg-white border border-slate-200/90 rounded-3xl p-4 shadow-xs space-y-3">
+          <div>
+            <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800">
+              30p Vàng tại công ty (08:30 - 09:00)
+            </span>
+            <h2 class="text-base font-extrabold text-slate-900 mt-1">Học Kỹ Năng & Ngoại Ngữ</h2>
+            <p class="text-xs text-slate-500">Tận dụng 30 phút đầu ngày lúc đầu óc minh mẫn nhất</p>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="input-skill-task" type="text" placeholder="Thêm mục tiêu học tập..." class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white" />
+            <button onclick="addTask('skills', 'input-skill-task')" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs active:scale-95 transition">Thêm</button>
+          </div>
+
+          <div class="space-y-2">
+            ${state.projects.skills.length === 0 ? `
+              <p class="text-xs text-slate-400 text-center py-3">Chưa có mục tiêu học tập nào.</p>
+            ` : state.projects.skills.map(task => `
+              <div class="flex items-center justify-between gap-2 p-3 rounded-2xl border ${task.done ? 'bg-slate-50 border-slate-200/70' : 'bg-white border-slate-200'}">
+                <button onclick="toggleTask('skills', ${task.id})" class="flex items-center gap-3 text-left flex-1">
+                  <span class="w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition ${task.done ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300'}">
+                    ${task.done ? '✓' : ''}
+                  </span>
+                  <span class="text-sm font-medium ${task.done ? 'line-through text-slate-400' : 'text-slate-800'}">${task.text}</span>
+                </button>
+                <button onclick="removeTask('skills', ${task.id})" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition">✕</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Lịch sử cân nặng -->
+        <div class="bg-white border border-slate-200/90 rounded-3xl p-4 shadow-xs space-y-2">
+          <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Lịch sử cập nhật cân nặng</h3>
+          <div class="divide-y divide-slate-100 max-h-44 overflow-y-auto">
+            ${state.weight.history.slice().reverse().map(item => `
+              <div class="py-2 flex items-center justify-between text-xs">
+                <span class="text-slate-500 font-medium">${item.date}</span>
+                <span class="font-extrabold text-emerald-600">${Number(item.value).toFixed(2)} kg</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. XỬ LÝ TƯƠNG TÁC NGƯỜI DÙNG
+    // =========================================================================
+    function toggleWalk(period) {
+      state.today.walks[period] = !state.today.walks[period];
+      saveState();
+      render();
+      if (state.today.walks[period]) {
+        showToast('Đã tích hoàn thành cữ đi bộ!');
+      }
+    }
+
+    function toggleSchedule(id) {
+      const idx = state.today.completedScheduleIds.indexOf(id);
+      if (idx > -1) {
+        state.today.completedScheduleIds.splice(idx, 1);
+      } else {
+        state.today.completedScheduleIds.push(id);
+      }
+      saveState();
+      render();
+    }
+
+    function addFood(name, kcal, protein) {
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      state.today.foodLog.push({
+        name,
+        kcal: Number(kcal),
+        protein: Number(protein),
+        time: timeStr
+      });
+      saveState();
+      render();
+      showToast(`Đã thêm: ${name} (+${kcal} kcal)`);
+    }
+
+    function addCustomFoodItem() {
+      const nameEl = document.getElementById('custom-food-name');
+      const kcalEl = document.getElementById('custom-food-kcal');
+      const protEl = document.getElementById('custom-food-prot');
+
+      const name = nameEl.value.trim();
+      const kcal = Number(kcalEl.value);
+      const prot = Number(protEl.value) || 0;
+
+      if (!name || !kcal || kcal <= 0) {
+        showToast('Vui lòng nhập tên món và số Calo hợp lệ.');
+        return;
+      }
+
+      addFood(name, kcal, prot);
+    }
+
+    function removeFood(index) {
+      state.today.foodLog.splice(index, 1);
+      saveState();
+      render();
+      showToast('Đã xóa món khỏi nhật ký.');
+    }
+
+    function clearAllFoods() {
+      state.today.foodLog = [];
+      saveState();
+      render();
+      showToast('Đã xóa toàn bộ danh sách món hôm nay.');
+    }
+
+    function setWorkoutType(type) {
+      state.today.workoutType = type;
+      saveState();
+      render();
+    }
+
+    function toggleSetComplete(setKey) {
+      const nextState = !state.today.completedSets[setKey];
+      state.today.completedSets[setKey] = nextState;
+      saveState();
+      render();
+
+      if (nextState) {
+        startRestTimer(60);
+        showToast('Xong hiệp! Tự động đếm ngược 60s nghỉ.');
+      }
+    }
+
+    function toggleSatChecklist(id) {
+      state.today.completedSets[id] = !state.today.completedSets[id];
+      saveState();
+      render();
+    }
+
+    function saveExerciseWeight(wKey, val) {
+      state.exerciseWeights[wKey] = val;
+      saveState();
+    }
+
+    function addTask(category, inputId) {
+      const inputEl = document.getElementById(inputId);
+      const text = inputEl.value.trim();
+      if (!text) return;
+
+      state.projects[category].push({
+        id: Date.now(),
+        text,
+        done: false
+      });
+      saveState();
+      render();
+      showToast('Đã thêm đầu việc mới!');
+    }
+
+    function toggleTask(category, id) {
+      const target = state.projects[category].find(t => t.id === id);
+      if (target) target.done = !target.done;
+      saveState();
+      render();
+    }
+
+    function removeTask(category, id) {
+      state.projects[category] = state.projects[category].filter(t => t.id !== id);
+      saveState();
+      render();
+    }
+
+    // =========================================================================
+    // 8. MODAL CẬP NHẬT CÂN NẶNG, RESET NGÀY & SAO LƯU
+    // =========================================================================
+    function openWeightModal() {
+      openModal(`
+        <h3 class="text-base font-extrabold text-slate-900">Cập nhật cân nặng mới</h3>
+        <p class="text-xs text-slate-500">Nên cân vào buổi sáng sau khi đi vệ sinh và trước khi ăn để theo dõi chuẩn xác nhất.</p>
+        <input id="modal-weight-input" type="number" step="0.05" value="${state.weight.current}" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-300 text-xl font-extrabold text-slate-900 focus:outline-none focus:border-emerald-500" />
+        <div class="flex gap-2 pt-1">
+          <button onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 text-xs font-bold">Hủy</button>
+          <button onclick="saveWeightUpdate()" class="flex-1 py-3 rounded-2xl bg-emerald-600 text-white text-xs font-bold">Lưu cân nặng</button>
+        </div>
+      `);
+    }
+
+    function saveWeightUpdate() {
+      const val = parseFloat(document.getElementById('modal-weight-input').value);
+      if (!val || val < 40 || val > 150) {
+        showToast('Vui lòng nhập số cân hợp lệ.');
+        return;
+      }
+
+      state.weight.current = val;
+      const todayStr = new Date().toISOString().split('T')[0];
+      const existingIdx = state.weight.history.findIndex(h => h.date === todayStr);
+      if (existingIdx > -1) {
+        state.weight.history[existingIdx].value = val;
+      } else {
+        state.weight.history.push({ date: todayStr, value: val });
+      }
+
+      saveState();
+      closeModal();
+      render();
+      showToast(`Đã lưu cân nặng: ${val.toFixed(2)} kg`);
+    }
+
+    function confirmResetDay() {
+      openModal(`
+        <h3 class="text-base font-extrabold text-slate-900">Reset dữ liệu ngày mới?</h3>
+        <p class="text-xs text-slate-500">Thao tác này sẽ làm mới danh sách món ăn, 3 cữ đi bộ, lịch trình và hiệp tập hôm nay. Lịch sử cân nặng và các dự án 3D vẫn được giữ nguyên.</p>
+        <div class="flex gap-2 pt-1">
+          <button onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 text-xs font-bold">Hủy</button>
+          <button onclick="executeResetDay()" class="flex-1 py-3 rounded-2xl bg-emerald-600 text-white text-xs font-bold">Reset ngay</button>
+        </div>
+      `);
+    }
+
+    function executeResetDay() {
+      state.today.completedScheduleIds = [];
+      state.today.walks = { morning: false, noon: false, evening: false };
+      state.today.foodLog = [];
+      state.today.completedSets = {};
+      saveState();
+      closeModal();
+      render();
+      showToast('Đã làm mới dữ liệu cho ngày hôm nay!');
+    }
+
+    function openBackupModal() {
+      const dataStr = JSON.stringify(state);
+      openModal(`
+        <h3 class="text-base font-extrabold text-slate-900">Sao lưu & Khôi phục dữ liệu</h3>
+        <p class="text-xs text-slate-500">Dữ liệu được lưu tự động trên máy. Bạn có thể sao chép đoạn mã dưới đây để dự phòng hoặc chuyển sang điện thoại khác.</p>
+        <textarea id="backup-code" rows="4" class="w-full p-3 rounded-2xl bg-slate-50 border border-slate-300 text-[11px] font-mono text-slate-700 focus:outline-none">${dataStr}</textarea>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="copyBackup()" class="py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-bold">Sao chép mã</button>
+          <button onclick="restoreBackup()" class="py-2.5 rounded-2xl bg-slate-800 text-white text-xs font-bold">Khôi phục mã</button>
+        </div>
+        <button onclick="closeModal()" class="w-full py-2.5 rounded-2xl bg-slate-100 text-slate-600 text-xs font-bold">Đóng</button>
+      `);
+    }
+
+    function copyBackup() {
+      const ta = document.getElementById('backup-code');
+      ta.select();
+      document.execCommand('copy');
+      showToast('Đã sao chép mã sao lưu!');
+    }
+
+    function restoreBackup() {
+      try {
+        const raw = document.getElementById('backup-code').value.trim();
+        const parsed = JSON.parse(raw);
+        if (!parsed.weight || !parsed.today) throw new Error('Invalid');
+        state = parsed;
+        saveState();
+        closeModal();
+        render();
+        showToast('Khôi phục dữ liệu thành công!');
+      } catch (e) {
+        showToast('Mã sao lưu không hợp lệ.');
+      }
+    }
+
+    // =========================================================================
+    // 9. KHỞI TẠO KHI TẢI TRANG
+    // =========================================================================
+    window.onload = function () {
+      updateHeaderClock();
+      setInterval(updateHeaderClock, 15000);
+      switchTab(state.currentTab || 'today');
+    };
+  </script>
+</body>
+</html>
